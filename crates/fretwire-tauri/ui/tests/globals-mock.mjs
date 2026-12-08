@@ -18,7 +18,8 @@ const throws = async (fn, frag, m) => {
 // Must match `SettingDto`'s serialized keys exactly — `dto.rs::setting_tests` pins the same list
 // from the Rust side. The two drifting renders `undefined` in the real app while the mock passes.
 const DTO_KEYS = [
-  "default", "group", "id", "kind", "labels", "name", "off", "options", "unit", "value", "writable",
+  "default", "group", "id", "kind", "labels", "max", "min", "name", "off", "options", "step",
+  "unit", "value", "writable",
 ];
 
 const named = await mock.invoke("settings_read", { all: false });

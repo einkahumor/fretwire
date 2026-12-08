@@ -21,6 +21,7 @@
     formForFlag,
   } from "./lib/numbering.svelte.js";
   import GlobalsPanel from "./lib/GlobalsPanel.svelte";
+  import { livePreviewer } from "./lib/livewrite.js";
 
 
   // First-run gating: until we've checked whether the Line 6 reference data is imported, show
@@ -552,7 +553,22 @@
     applyParams();
   }
 
+  // A global setting changed on the pedal (or the device echoed a write). These are the pedal's own
+  // state, not the preset's, so they apply whether or not a preset is open: the Globals panel row,
+  // and the other views of the same ids — the preset list's numbering (27) and the toolbar's tempo
+  // (16, 14) — follow the push the same way they follow the panel's own writes.
+  function applySettingPush(p) {
+    globals = globals.map((s) => (s.id === p.id ? { ...s, value: p.value } : s));
+    if (p.id === NUMBERING_ID && numbering.deviceBacked) applyDeviceNumbering(formForFlag(p.value));
+    if (p.id === TEMPO_ID && typeof p.value === "number") tempo = p.value;
+    if (p.id === TEMPO_SCOPE_ID && typeof p.value === "number") {
+      tempoScopeRaw = p.value;
+      tempoScope = SCOPE_NAMES[p.value] ?? null;
+    }
+  }
+
   function handlePushes(pushes) {
+    for (const p of pushes) if (p.kind === "Setting") applySettingPush(p);
     if (!preset || !connected) return;
     // Snapshot and preset changes rewrite state we can't derive from the push alone (a snapshot
     // carries its own bypass matrix and parameter values), so they need a re-read. A bypass does
@@ -1318,7 +1334,13 @@
     await refreshGlobals();
   }
 
+  // Live writes while a settings slider is dragged — see lib/livewrite.js. Not through
+  // `writeGlobal`: that marks the panel busy, which would disable the slider mid-drag.
+  const globalsPreview = livePreviewer((id, value) => invoke("settings_write", { id, value }));
+  const previewGlobal = (id, value) => globalsPreview.push(id, value);
+
   async function writeGlobal(id, value) {
+    await globalsPreview.settle(id);
     globalsBusy = true;
     try {
       const after = await invoke("settings_write", { id, value });
@@ -2205,6 +2227,7 @@
     onRefresh={refreshGlobals}
     onToggleRaw={toggleGlobalsRaw}
     onWrite={writeGlobal}
+    onPreview={previewGlobal}
   />
 {/if}
 

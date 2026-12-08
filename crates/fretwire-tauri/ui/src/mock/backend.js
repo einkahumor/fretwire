@@ -1311,7 +1311,9 @@ const SETTINGS = new Map([
           options: [[0, "Off"], [1, "On"]] }],
   [136, { v: 0, name: "Link Dual Cabs", group: "Preferences", kind: "choice",
           options: [[0, "Off"], [1, "On"]] }],
-  [153, { v: 0, name: "USB In 1/2 Trim", group: "Ins/Outs", kind: "number", unit: "dB" }],
+  // A range, as a Floor's would carry, so the mock exercises the panel's slider path.
+  [153, { v: 0, name: "USB In 1/2 Trim", group: "Ins/Outs", kind: "number", unit: "dB",
+          min: -60, max: 18, step: 0.1 }],
   [154, { v: 0, name: "Return Type", group: "Ins/Outs", kind: "choice",
           options: [[0, "Return"], [1, "Aux In"]] }],
   [156, { v: 1, name: "Volume Controls", group: "Ins/Outs", kind: "choice",
@@ -1371,13 +1373,15 @@ function settingDto(id) {
   const d = SETTINGS.get(id);
   if (!d) {
     return { id, name: `Setting ${id}`, group: "Unidentified", kind: "raw", value: id % 3,
-             labels: null, options: [], unit: "", off: null, default: null, writable: false };
+             labels: null, options: [], unit: "", off: null, default: null,
+             min: null, max: null, step: null, writable: false };
   }
   return {
     id, name: d.name, group: d.group, kind: d.kind, value: d.v,
     labels: (id === 27 ? presetNumberingLabels() : null) ?? d.labels ?? null,
     options: d.options ?? [], unit: d.unit ?? "",
-    off: d.off ?? null, default: DEFAULTS.has(id) ? DEFAULTS.get(id) : null, writable: true,
+    off: d.off ?? null, default: DEFAULTS.has(id) ? DEFAULTS.get(id) : null,
+    min: d.min ?? null, max: d.max ?? null, step: d.step ?? null, writable: true,
   };
 }
 
@@ -2068,6 +2072,16 @@ if (typeof window !== "undefined") {
       );
       if (p) p.value = value;
       emit("device-pushes", [{ kind: "Param", slot, param, value, extra, paired }]);
+    },
+    /**
+     * Change a global setting on the pedal's own menu, e.g. `fretwireMock.setting(192, 3.5)` for
+     * the Global EQ's low gain or `fretwireMock.setting(27, true)` for preset numbering. The
+     * Globals panel (and the other views of 27/16/14) should follow without a Refresh.
+     */
+    setting(id, value) {
+      const d = SETTINGS.get(id);
+      if (d) d.v = value;
+      emit("device-pushes", [{ kind: "Setting", id, value }]);
     },
     /** Switch snapshot as if from the panel. */
     snapshot(index) {

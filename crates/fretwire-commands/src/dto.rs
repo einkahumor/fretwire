@@ -39,6 +39,12 @@ pub enum PushDto {
         slot: i64,
         paired: bool,
     },
+    /// A global setting changed — on the pedal's own menus, or as the echo of a write. `value` is
+    /// in the type the device holds (bool, integer or float), the same as `SettingDto::value`.
+    Setting {
+        id: i64,
+        value: serde_json::Value,
+    },
     Param {
         slot: i64,
         param: i64,
@@ -66,6 +72,16 @@ pub fn push_dtos(pushes: &[StatusPush]) -> Vec<PushDto> {
                 paired: *paired,
             }),
             StatusPush::Preset(i) => Some(PushDto::Preset { index: *i }),
+            StatusPush::Setting { id, value } => Some(PushDto::Setting {
+                id: *id,
+                value: match value {
+                    ParamValue::Bool(b) => serde_json::Value::Bool(*b),
+                    ParamValue::Int(i) => serde_json::Value::from(*i),
+                    ParamValue::Float(f) => serde_json::Number::from_f64(fin(*f as f64))
+                        .map(serde_json::Value::Number)
+                        .unwrap_or(serde_json::Value::Null),
+                },
+            }),
             // The frontend renders every parameter as a number, so flatten the three wire types the
             // same way the param DTOs do rather than teaching the UI a tagged value.
             StatusPush::Param {
@@ -1055,6 +1071,11 @@ pub struct SettingDto {
     /// The pedal's factory value, where we have watched it reset one — the EQ and nothing else.
     /// Drives the panel's reset controls; `null` means no reset is offered, not "reset to zero".
     pub default: Option<f64>,
+    /// For `"number"`: the span and step of a continuous setting, where known — the panel draws a
+    /// slider for one with a range and a typed field for one without.
+    pub min: Option<f64>,
+    pub max: Option<f64>,
+    pub step: Option<f64>,
     pub writable: bool,
 }
 
@@ -1080,11 +1101,26 @@ impl SettingDto {
         self
     }
 
-    /// Project one id and the value the device just gave for it.
+    /// Project one id and the value the device just gave for it, named from the Stomp table.
+    /// Prefer [`Self::new_in`] with the connected pedal's table.
     pub fn new(id: i64, value: &fretwire_core::fretwire_data::rmpv::Value) -> Self {
-        use fretwire_core::fretwire_protocol::settings::{Kind, by_id};
+        Self::new_in(
+            &fretwire_core::fretwire_protocol::settings::STOMP,
+            id,
+            value,
+        )
+    }
+
+    /// Project one id and its value, named from `table` — the connected pedal's, from
+    /// `settings::table_for`, since the same id means different things on different families.
+    pub fn new_in(
+        table: &fretwire_core::fretwire_protocol::settings::Table,
+        id: i64,
+        value: &fretwire_core::fretwire_data::rmpv::Value,
+    ) -> Self {
+        use fretwire_core::fretwire_protocol::settings::Kind;
         let json = rmpv_to_json(value);
-        match by_id(id) {
+        match table.by_id(id) {
             None => Self {
                 id,
                 name: format!("Setting {id}"),
@@ -1096,6 +1132,9 @@ impl SettingDto {
                 unit: String::new(),
                 off: None,
                 default: None,
+                min: None,
+                max: None,
+                step: None,
                 writable: false,
             },
             Some(s) => {
@@ -1128,7 +1167,10 @@ impl SettingDto {
                     options,
                     unit,
                     off,
-                    default: fretwire_core::fretwire_protocol::settings::default_of(id),
+                    default: table.default_of(id),
+                    min: table.range_of(id).map(|r| r.min),
+                    max: table.range_of(id).map(|r| r.max),
+                    step: table.range_of(id).map(|r| r.step),
                     writable: true,
                 }
             }
@@ -1179,8 +1221,8 @@ mod setting_tests {
         assert_eq!(
             keys,
             [
-                "default", "group", "id", "kind", "labels", "name", "off", "options", "unit",
-                "value", "writable"
+                "default", "group", "id", "kind", "labels", "max", "min", "name", "off", "options",
+                "step", "unit", "value", "writable"
             ]
         );
     }
