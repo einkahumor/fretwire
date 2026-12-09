@@ -9,6 +9,27 @@ Firmware: on 2026-11-15 the unit ran **stock 3.80.0**. On 2026-12-06 it ran a cu
 of 3.80.0 that changes the Headphones Monitor menu and adds a setting on id 74; it does not
 touch the Global EQ, which is all that session exercised. Nothing below depends on either change.
 
+## Re-checked on stock 3.80.0 (2026-12-09)
+
+The Global EQ findings of the 2026-12-06 session, repeated on the same unit after flashing stock
+3.80.0, with the `fretwire` CLI from a Raspberry Pi instead of HX Edit (op 24 / 25 / 76 / 77 sent
+directly). Everything matched:
+
+| Check | Stock 3.80.0 |
+|---|---|
+| ids 0-400 that answer op 24 | 298, the same set as on the custom build just before the flash |
+| op 76 | `{63: false, 55: [110, 0.707, 0, 2000, 0.707, 0, 8000, 0.707, 0, 19.9, 20100, 0, 3]}` |
+| op 25 to 203, 199, 190-198, 200 | each accepted and read back with the value written |
+| op 76 after those writes | `{63: true, 55: [122, 1.1, 2, 125, 2.2, -4, 4300, 3.3, 6, 41, 12300, 0, 3]}`: each value in its own place, so `55[i]` is id `190 + i` and `63` is 203 |
+| op 77 (Reset Global EQ) | answers op 76's shape with the defaults above; op 76 then reads the same |
+
+Not re-checked this way: the `ev22` echo of a write and the type-27 heartbeat. The CLI's sessions
+saw no notifications at all, on stock or on the custom build, in 10 s of `watch` or during the
+writes. The echo stands on stock from the 2026-11-15 session (the id 27 write, and the pedal-menu
+changes of 156 / 158). The heartbeat appears only in the 2026-12-06 HX Edit session, on the custom
+build; the 2026-11-15 HX Edit session on stock had none. Whether the custom build or something HX
+Edit did in that session causes it is unresolved.
+
 | file | records | what's in it |
 |---|---|---|
 | `floor_globals_2026-11-15.jsonl` | 524 | connect reads; preset numbering; **Phones / Volume Knob routing changed on the unit's own menu**; **Restore Globals Only** from a backup |
@@ -46,7 +67,7 @@ One JSON object per line, in wire order:
 
 The `dev-*`, `tempo-*` and some `eq-*` steps were skipped in the scenario and carry no settings traffic.
 
-## Not yet in `FLOOR_SETTINGS` (as of 2b12871)
+## Not yet in `FLOOR_SETTINGS` (as of 70e826c)
 
 The Restore Globals Only push lists **295 ids that exist on a Floor, up to 380**. `SCAN_MAX_ID` is
 260. 230 of them aren't in `FLOOR_SETTINGS`; each with the value the unit reported
