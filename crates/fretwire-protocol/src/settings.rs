@@ -811,6 +811,7 @@ fn extras_enabled() -> bool {
 /// `Key Listen Output` on id 74 (Ins/Outs page 3, knob 5, where Digital Output was — that and the
 /// rest of the page move one knob on), and Headphones Monitor values 4-7, which add FX Return 3/4
 /// to the stock three. Read off the firmware build that adds them, not off Line 6's.
+/// The id 74 names are GK33's: the key always plays in the phones too, so each name says so.
 pub fn floor_with_extras() -> &'static Table {
     static TABLE: std::sync::OnceLock<Table> = std::sync::OnceLock::new();
     TABLE.get_or_init(|| {
@@ -835,7 +836,12 @@ pub fn floor_with_extras() -> &'static Table {
                 74,
                 "Key Listen Output",
                 IO,
-                &[(1, "Phones"), (2, "1/4\""), (3, "XLR"), (4, "Digital")],
+                &[
+                    (1, "Phones"),
+                    (2, "Phones + 1/4\""),
+                    (3, "Phones + XLR"),
+                    (4, "Phones + Digital"),
+                ],
             ),
         );
         // Ins/Outs page 3 becomes Re-amp 7, Re-amp 8, Volume Knob, Headphones, Key Listen Output,
@@ -1512,6 +1518,10 @@ mod tests {
         assert_eq!(ids, sorted);
         assert_eq!(t.by_id(74).unwrap().name, "Key Listen Output");
         assert_eq!(t.default_of(74), Some(1.0));
+        let Kind::Choice(listen) = t.by_id(74).unwrap().kind else {
+            panic!()
+        };
+        assert_eq!(listen.last(), Some(&(4, "Phones + Digital")));
         let Kind::Choice(vs) = t.by_id(158).unwrap().kind else {
             panic!()
         };
