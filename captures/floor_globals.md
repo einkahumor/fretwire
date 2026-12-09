@@ -3,7 +3,11 @@
 Two of the owner's own HX Edit sessions with a **Helix Floor (0e41:4248)**, recorded with tonepush's
 `tools/hxsniff` (`capture.sh globals`, macOS), so every message has exact boundaries and the click
 (`### MARK`) that caused it. The raw logs (1.3 MB and 6.7 MB) stay local. These files are the
-Global Settings traffic only:
+Global Settings traffic only.
+
+Firmware: on 2026-11-15 the unit ran **stock 3.80.0**. On 2026-12-06 it ran a custom build
+of 3.80.0 that changes the Headphones Monitor menu and adds a setting on id 74; it does not
+touch the Global EQ, which is all that session exercised. Nothing below depends on either change.
 
 | file | records | what's in it |
 |---|---|---|
