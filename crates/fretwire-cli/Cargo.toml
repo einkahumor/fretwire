@@ -17,10 +17,15 @@ path = "src/main.rs"
 default = []
 bundled-data = ["fretwire-core/bundled-data"]
 
+# Opt-in: the Global Settings that custom Helix Floor firmware adds (Key Listen Output), from the
+# fretwire-floor-extras crate. Still off at run time until FRETWIRE_FLOOR_EXTRAS=1 is set.
+floor-extras = ["dep:fretwire-floor-extras"]
+
 [dependencies]
 fretwire-core = { path = "../fretwire-core", default-features = false }
 fretwire-data = { path = "../fretwire-data" }
 fretwire-usb = { path = "../fretwire-usb" }
+fretwire-floor-extras = { path = "../fretwire-floor-extras", optional = true }
 rmpv.workspace = true
 anyhow.workspace = true
 clap.workspace = true

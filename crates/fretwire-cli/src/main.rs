@@ -668,6 +668,11 @@ fn main() -> Result<()> {
         "fretwire-cli starting"
     );
 
+    // Custom-firmware Floor settings, only in a build with `--features floor-extras` and only when
+    // FRETWIRE_FLOOR_EXTRAS=1 is set (see the fretwire-floor-extras crate).
+    #[cfg(feature = "floor-extras")]
+    fretwire_floor_extras::install();
+
     match cli.command.unwrap_or(Command::Detect) {
         Command::Detect => match fretwire_usb::present_devices() {
             Ok(found) if found.is_empty() => println!("no HX device found"),
