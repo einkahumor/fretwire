@@ -743,6 +743,34 @@ pub struct Range {
 }
 
 impl Table {
+    /// A table built outside this crate, for [`register`]. The same contracts as the built-in
+    /// ones: `settings` id-ordered, every id placed in `menu_order` once, every group in `groups`.
+    // One argument per field, in field order: a builder would hide nothing a reader needs.
+    #[allow(clippy::too_many_arguments)]
+    pub const fn new(
+        family: &'static str,
+        settings: &'static [Setting],
+        menu_order: &'static [i64],
+        groups: &'static [&'static str],
+        tempo: Option<i64>,
+        tempo_scope: Option<i64>,
+        tempo_global: Option<i64>,
+        defaults: fn(i64) -> Option<f64>,
+        ranges: fn(i64) -> Option<Range>,
+    ) -> Self {
+        Self {
+            family,
+            settings,
+            menu_order,
+            groups,
+            tempo,
+            tempo_scope,
+            tempo_global,
+            defaults,
+            ranges,
+        }
+    }
+
     pub fn by_id(&self, id: i64) -> Option<&'static Setting> {
         self.settings.iter().find(|s| s.id == id)
     }
@@ -810,12 +838,50 @@ pub static STOMP: Table = Table {
 /// Only the Floor has a table of its own so far. Every other pedal keeps the Stomp table it has
 /// always used — an LT or a Rack may well match the Floor, but nobody has checked, and a confident
 /// wrong label is worse than the one they have today.
+///
+/// A table another crate has [`register`]ed for `pid` comes first.
 pub fn table_for(pid: u16) -> &'static Table {
+    if let Some(t) = registered(pid) {
+        return t;
+    }
     if pid == crate::PID_HELIX_FLOOR {
         &FLOOR
     } else {
         &STOMP
     }
+}
+
+// ---- tables from other crates ---------------------------------------------------------------
+//
+// A pedal whose settings differ from what this crate knows, such as a unit on custom firmware, gets
+// its table from a crate of its own, which registers it at startup. This crate names none of them.
+
+static REGISTERED: std::sync::RwLock<Vec<(u16, &'static Table)>> =
+    std::sync::RwLock::new(Vec::new());
+
+/// Use `table` for the pedal with USB product id `pid` from now on, in place of the built-in one.
+/// Registering again for the same `pid` replaces the earlier table.
+pub fn register(pid: u16, table: &'static Table) {
+    let mut r = REGISTERED.write().unwrap_or_else(|e| e.into_inner());
+    r.retain(|(p, _)| *p != pid);
+    r.push((pid, table));
+}
+
+fn registered(pid: u16) -> Option<&'static Table> {
+    let r = REGISTERED.read().unwrap_or_else(|e| e.into_inner());
+    r.iter().find(|(p, _)| *p == pid).map(|(_, t)| *t)
+}
+
+/// Whether any table in use, built-in or registered, identifies `id`. A check made before the
+/// connected pedal is known; once it is, ask its [`table_for`].
+pub fn is_writable_anywhere(id: i64) -> bool {
+    STOMP.is_writable(id)
+        || FLOOR.is_writable(id)
+        || REGISTERED
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+            .any(|(_, t)| t.is_writable(id))
 }
 
 /// **Helix Floor**, firmware 3.80.
@@ -1497,5 +1563,39 @@ mod tests {
             }
         }
         assert_eq!(STOMP.range_of(16), None);
+    }
+
+    /// A registered table wins for its own PID only, and its ids count as writable anywhere. On a
+    /// PID no real pedal has, so the tests that check the built-in choice are not disturbed.
+    #[test]
+    fn a_registered_table_replaces_the_built_in_one_for_its_pid() {
+        const PID: u16 = 0xfffe;
+        static EXTRA: &[Setting] = &[Setting {
+            id: 999,
+            name: "Extra",
+            group: "Preferences",
+            kind: Kind::Flag {
+                on: "On",
+                off: "Off",
+            },
+        }];
+        static T: Table = Table::new(
+            "test",
+            EXTRA,
+            &[999],
+            FLOOR_GROUPS,
+            None,
+            None,
+            None,
+            |_| None,
+            |_| None,
+        );
+        assert_eq!(table_for(PID).family, STOMP.family);
+        assert!(!is_writable_anywhere(999));
+        register(PID, &T);
+        assert_eq!(table_for(PID).family, "test");
+        assert_eq!(table_for(crate::PID_HELIX_FLOOR).family, FLOOR.family);
+        assert!(is_writable_anywhere(999));
+        assert!(table_for(PID).is_writable(999) && !FLOOR.is_writable(999));
     }
 }
