@@ -1098,6 +1098,7 @@ dependencies = [
  "ctrlc",
  "fretwire-core",
  "fretwire-data",
+ "fretwire-floor-extras",
  "fretwire-usb",
  "rmpv",
  "tracing",
@@ -1139,6 +1140,14 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.18",
+]
+
+[[package]]
+name = "fretwire-floor-extras"
+version = "0.6.3"
+dependencies = [
+ "fretwire-protocol",
+ "tracing",
 ]
 
 [[package]]
@@ -1187,6 +1196,7 @@ version = "0.6.3"
 dependencies = [
  "fretwire-commands",
  "fretwire-core",
+ "fretwire-floor-extras",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",

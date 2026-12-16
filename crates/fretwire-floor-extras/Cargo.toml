@@ -1,0 +1,10 @@
+[package]
+name = "fretwire-floor-extras"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Global Settings that custom Helix Floor firmware adds (Key Listen Output), as an opt-in add-on to fretwire's stock tables."
+
+[dependencies]
+fretwire-protocol = { path = "../fretwire-protocol" }
+tracing.workspace = true

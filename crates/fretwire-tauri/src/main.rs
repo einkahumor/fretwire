@@ -112,6 +112,11 @@ fn main() {
         "fretwire-gui starting"
     );
 
+    // Custom-firmware Floor settings, only in a build with `--features floor-extras` and only when
+    // FRETWIRE_FLOOR_EXTRAS=1 is set (see the fretwire-floor-extras crate).
+    #[cfg(feature = "floor-extras")]
+    fretwire_floor_extras::install();
+
     // WebKitGTK's default dmabuf renderer hits a fatal Wayland protocol error on this GPU/compositor
     // (the same dmabuf/EGL path that ruled out wgpu for iced). Force WebKitGTK's non-dmabuf fallback
     // compositing before GTK initializes — the escape hatch the GPU backend never offered. Honor an

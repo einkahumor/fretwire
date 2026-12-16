@@ -28,6 +28,10 @@ path = "src/main.rs"
 default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]
 
+# Opt-in: the Global Settings that custom Helix Floor firmware adds (Key Listen Output), from the
+# fretwire-floor-extras crate. Still off at run time until FRETWIRE_FLOOR_EXTRAS=1 is set.
+floor-extras = ["dep:fretwire-floor-extras"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
@@ -37,5 +41,6 @@ tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 fretwire-commands = { path = "../fretwire-commands" }
 fretwire-core = { path = "../fretwire-core" }
+fretwire-floor-extras = { path = "../fretwire-floor-extras", optional = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
