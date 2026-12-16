@@ -1757,7 +1757,7 @@ pub async fn settings_read(state: &AppState, all: bool) -> R<Vec<SettingDto>> {
 /// type mismatch is refused with `-3`.
 pub async fn settings_write(state: &AppState, id: i64, value: f64) -> R<SettingDto> {
     use fretwire_core::fretwire_protocol::settings;
-    if !settings::STOMP.is_writable(id) && !settings::FLOOR.is_writable(id) {
+    if !settings::is_writable_anywhere(id) {
         // Not a device error — a deliberate refusal, so it reads as one.
         return Err(format!(
             "setting {id} is not one fretwire has identified, so it will not be written. \
