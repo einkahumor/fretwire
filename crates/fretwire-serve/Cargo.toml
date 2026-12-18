@@ -12,7 +12,13 @@ description = "Serve the fretwire editor over HTTP to a browser — for headless
 name = "fretwire-serve"
 path = "src/main.rs"
 
+[features]
+# Opt-in: the Global Settings that custom Helix Floor firmware adds (CE1: Key Listen Output, DSP Meter), from the
+# fretwire-floor-extras crate. Still off at run time until FRETWIRE_FLOOR_EXTRAS=1 is set.
+floor-extras = ["dep:fretwire-floor-extras"]
+
 [dependencies]
+fretwire-floor-extras = { path = "../fretwire-floor-extras", optional = true }
 fretwire-commands = { path = "../fretwire-commands" }
 fretwire-core = { path = "../fretwire-core" }
 axum = { version = "0.8", features = ["ws"] }

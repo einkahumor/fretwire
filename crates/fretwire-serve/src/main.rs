@@ -74,6 +74,10 @@ fn main() {
         commit = fretwire_core::BUILD_ID,
         "fretwire-serve starting"
     );
+    // Custom-firmware Floor settings, only in a build with `--features floor-extras` and only when
+    // FRETWIRE_FLOOR_EXTRAS=1 is set (see the fretwire-floor-extras crate).
+    #[cfg(feature = "floor-extras")]
+    fretwire_floor_extras::install();
 
     let token = match (&args.token, args.bind.ip().is_loopback()) {
         (Some(t), _) => Some(t.trim().to_string()).filter(|t| !t.is_empty()),
